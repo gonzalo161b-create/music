@@ -108,7 +108,7 @@
   <script>
     // 1. Leer parámetros de la URL (?v=ID_VIDEO&t=SEGUNDOS)
     const params = new URLSearchParams(window.location.search);
-    const videoId = params.get("v") || "M7lc1UVf-VE"; // Video de prueba de YouTube si no se pasa ninguno
+    const videoId = params.get("v") || "uYTfuRXet9w"; // Video de prueba de YouTube si no se pasa ninguno
     const startSeconds = Math.max(0, parseInt(params.get("t") || "0", 10) || 0);
 
     const infoTiempo = document.getElementById("info-tiempo");
