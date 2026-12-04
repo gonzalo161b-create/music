@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reproductor Sincronizado SL</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      color: #fff;
+    }
+
+    #player-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    #player {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Pantalla inicial para activar audio y sincronizar */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    #overlay h2 {
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+
+    #info-tiempo {
+      font-size: 15px;
+      color: #bbb;
+      margin-bottom: 24px;
+    }
+
+    #btn-iniciar {
+      background-color: #ff0033;
+      color: #fff;
+      border: none;
+      padding: 16px 32px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #btn-iniciar:hover {
+      background-color: #d9002b;
+    }
+
+    /* Botón discreto por si el usuario quiere volver al punto recibido */
+    #btn-resync {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(20, 20, 20, 0.75);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 14px;
+      font-size: 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 5;
+      display: none;
+    }
+
+    #btn-resync:hover {
+      background: rgba(60, 60, 60, 0.9);
+    }
+  </style>
+</head>
+<body>
+  <div id="player-container">
+    <div id="player"></div>
+
+    <div id="overlay">
+      <h2>Pantalla lista</h2>
+      <p id="info-tiempo">Cargando datos de sincronización...</p>
+      <button id="btn-iniciar" disabled>Cargando reproductor...</button>
+    </div>
+
+    <button id="btn-resync">Volver al punto de entrada</button>
+  </div>
+
+  <script>
+    // 1. Leer parámetros de la URL (?v=ID_VIDEO&t=SEGUNDOS)
+    const params = new URLSearchParams(window.location.search);
+    const videoId = params.get("v") || "M7lc1UVf-VE"; // Video de prueba de YouTube si no se pasa ninguno
+    const startSeconds = Math.max(0, parseInt(params.get("t") || "0", 10) || 0);
+
+    const infoTiempo = document.getElementById("info-tiempo");
+    const btnIniciar = document.getElementById("btn-iniciar");
+    const btnResync = document.getElementById("btn-resync");
+    const overlay = document.getElementById("overlay");
+
+    function formatearTiempo(seg) {
+      const min = Math.floor(seg / 60);
+      const resto = seg % 60;
+      return min + ":" + String(resto).padStart(2, "0");
+    }
+
+    infoTiempo.textContent = "Punto sincronizado: " + formatearTiempo(startSeconds) + " (" + startSeconds + "s)";
+
+    // 2. Cargar API oficial de YouTube IFrame
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+
+    let player = null;
+
+    window.onYouTubeIframeAPIReady = function () {
+      player = new YT.Player("player", {
+        videoId: videoId,
+        playerVars: {
+          autoplay: 0,
+          controls: 1,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          start: startSeconds
+        },
+        events: {
+          onReady: onPlayerReady
+        }
+      });
+    };
+
+    function onPlayerReady() {
+      btnIniciar.disabled = false;
+      btnIniciar.textContent = "Tocar para ver y activar sonido";
+    }
+
+    // 3. Al hacer clic, desbloquea audio, salta al segundo exacto y reproduce
+    btnIniciar.addEventListener("click", function () {
+      if (!player) return;
+      overlay.style.display = "none";
+      btnResync.style.display = "block";
+      player.unMute();
+      player.setVolume(100);
+      player.seekTo(startSeconds, true);
+      player.playVideo();
+    });
+
+    btnResync.addEventListener("click", function () {
+      if (!player) return;
+      player.seekTo(startSeconds, true);
+      player.playVideo();
+    });
+  </script>
+</body>
+</html>
